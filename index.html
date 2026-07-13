@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario Corporativo de TI - Panel de Control</title>
+    <!-- Tailwind CSS v3 via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Outfit -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Fade-in animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- HEADER -->
+    <header class="bg-gradient-to-r from-brand-900 to-slate-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-brand-600 p-2.5 rounded-xl shadow-lg shadow-brand-600/30">
+                    <i class="fa-solid fa-chart-line text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Panel de Control de TI</h1>
+                    <p class="text-xs text-slate-300">AES Perú - Trazabilidad y Operaciones de Hardware</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <a href="/registros" class="bg-white hover:bg-slate-100 text-brand-900 text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm active:scale-[0.98]">
+                    <i class="fa-solid fa-file-signature"></i> Ir a Registros
+                </a>
+                <div class="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full text-xs">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Servicio Activo</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENT BODY -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-6 animate-fade-in">
+        
+        <!-- DASHBOARD STATS -->
+        <section class="grid grid-cols-3 gap-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center gap-4">
+                <div class="bg-blue-50 text-blue-600 p-3 rounded-xl"><i class="fa-solid fa-boxes-stacked text-lg"></i></div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">En Stock</p>
+                    <h3 id="stat-stock" class="text-xl font-bold">0</h3>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center gap-4">
+                <div class="bg-emerald-50 text-emerald-600 p-3 rounded-xl"><i class="fa-solid fa-user-check text-lg"></i></div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Entregados</p>
+                    <h3 id="stat-entregados" class="text-xl font-bold">0</h3>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center gap-4">
+                <div class="bg-amber-50 text-amber-600 p-3 rounded-xl"><i class="fa-solid fa-rotate-left text-lg"></i></div>
+                <div>
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Devueltos</p>
+                    <h3 id="stat-devueltos" class="text-xl font-bold">0</h3>
+                </div>
+            </div>
+        </section>
+
+        <!-- FULL-SCREEN TABLE VIEW -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 flex-wrap gap-2">
+                <div class="flex items-center gap-2.5 font-bold text-slate-800 text-sm">
+                    <i class="fa-solid fa-list-check text-brand-600"></i>
+                    <span>Catálogo General e Historial de Auditoría</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="search-input" oninput="filterTable()" placeholder="Buscar por código, serie, marca..." class="px-3 py-1.5 text-xs border border-slate-300 rounded-xl outline-none focus:border-brand-600 w-60">
+                    <select id="filter-estado" onchange="filterTable()" class="px-3 py-1.5 text-xs border border-slate-300 rounded-xl bg-white outline-none focus:border-brand-600">
+                        <option value="">Todos los estados</option>
+                        <option value="En Stock">En Stock</option>
+                        <option value="Entregado">Entregado</option>
+                        <option value="Devuelto">Devuelto</option>
+                    </select>
+                    <button onclick="loadEquipos()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2 rounded-xl text-xs transition" title="Actualizar Catálogo">
+                        <i class="fa-solid fa-rotate"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto min-h-[350px]">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 uppercase text-[9px] font-bold tracking-wider border-b border-slate-200">
+                            <th class="px-4 py-3">Cod Interno</th>
+                            <th class="px-4 py-3">Serie</th>
+                            <th class="px-4 py-3">Descripción / Hardware</th>
+                            <th class="px-4 py-3">Responsable Actual</th>
+                            <th class="px-4 py-3">Ubicación Actual</th>
+                            <th class="px-4 py-3 text-center">Estado</th>
+                            <th class="px-4 py-3 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-equipos" class="divide-y divide-slate-100 text-xs">
+                        <tr>
+                            <td colspan="7" class="text-center py-8 text-slate-400">
+                                <i class="fa-solid fa-spinner animate-spin mr-1"></i> Cargando catálogo técnico...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL DE HISTORIAL & MOVIMIENTOS -->
+    <div id="modal-historial" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div onclick="cerrarModal()" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div id="modal-historial-content" class="bg-white rounded-3xl w-full max-w-xl max-h-[85vh] overflow-y-auto relative z-10 flex flex-col shadow-2xl border border-slate-200 animate-fade-in mx-4">
+            
+            <div class="bg-gradient-to-r from-brand-900 to-slate-900 text-white px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+                <div>
+                    <h3 id="modal-titulo" class="text-sm font-bold">Historial de Auditoría</h3>
+                    <p id="modal-subtitulo" class="text-[11px] text-slate-300">Cargando...</p>
+                </div>
+                <button onclick="cerrarModal()" class="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-1.5 rounded-full transition duration-150">
+                    <i class="fa-solid fa-xmark text-xs w-4 h-4 flex items-center justify-center"></i>
+                </button>
+            </div>
+
+            <div class="p-6 flex flex-col gap-6">
+                <div>
+                    <h4 class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-1.5">
+                        <i class="fa-solid fa-timeline"></i> Trazabilidad del Dispositivo
+                    </h4>
+                    <div id="modal-timeline" class="relative pl-6 border-l-2 border-slate-200 flex flex-col gap-5 ml-2 text-xs">
+                        <!-- Cargado dinámicamente -->
+                    </div>
+                </div>
+
+                <!-- Formulario de movimiento dentro del modal -->
+                <div class="border-t border-slate-200 pt-5 mt-2">
+                    <h4 class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-3 flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-signature"></i> Registrar Nuevo Movimiento
+                    </h4>
+                    <form id="form-modal-movimiento" class="flex flex-col gap-3 text-xs">
+                        <input type="hidden" id="modal-equipo-id">
+                        
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-1">Tipo de Movimiento *</label>
+                                <select id="modal-tipo-movimiento" required onchange="handleModalTipoChange()" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none bg-white focus:border-brand-600">
+                                    <option value="Entregado">Entregado</option>
+                                    <option value="En Stock">En Stock</option>
+                                    <option value="Devuelto">Devuelto</option>
+                                    <option value="En Soporte Técnico">En Soporte Técnico</option>
+                                </select>
+                            </div>
+                            <div class="relative">
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-1">Usuario Responsable *</label>
+                                <input type="text" id="modal-usuario-search" required placeholder="Escriba DNI o Nombre..." autocomplete="off" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none bg-white focus:border-brand-600">
+                                <input type="hidden" id="modal-usuario-id-hidden">
+                                <div id="modal-usuario-suggestions" class="absolute left-0 right-0 z-50 bg-white border border-slate-200 rounded-xl shadow-lg mt-1 max-h-48 overflow-y-auto hidden"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Ubicación Física *</label>
+                            <select id="modal-ubicacion" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none bg-white focus:border-brand-600">
+                                <!-- Cargado dinámicamente -->
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200/50">
+                            <div>
+                                <label class="block text-[9px] font-semibold text-slate-500 mb-0.5">Licencia Office</label>
+                                <select id="modal-licencia-o" class="w-full px-2 py-0.5 text-[10px] border border-slate-300 rounded-md outline-none bg-white">
+                                    <option value="">-- Seleccione --</option>
+                                    <option value="365-BUSS">365-BUSS</option>
+                                    <option value="365-STAN">365-STAN</option>
+                                    <option value="365-STAN/POW-BI">365-STAN/POW-BI</option>
+                                    <option value="365-STAN/EXCH-ARCH">365-STAN/EXCH-ARCH</option>
+                                    <option value="SLC">SLC</option>
+                                    <option value="365-STAN/POW-BI/EXCH-ARCH">365-STAN/POW-BI/EXCH-ARCH</option>
+                                    <option value="EXCH-ARCH">EXCH-ARCH</option>
+                                    <option value="EXCH-ONL">EXCH-ONL</option>
+                                    <option value="365-BUSS/POW-BI">365-BUSS/POW-BI</option>
+                                    <option value="POW-BI">POW-BI</option>
+                                    <option value="POW-BI-PRO">POW-BI-PRO</option>
+                                    <option value="365-BUSS-SOSERTI">365-BUSS-SOSERTI</option>
+                                    <option value="365-STAN/PROJECT PLN3">365-STAN/PROJECT PLN3</option>
+                                    <option value="365-BUSS/PROJECT PLN3">365-BUSS/PROJECT PLN3</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-semibold text-slate-500 mb-0.5">Licencia Activa</label>
+                                <select id="modal-licencia-a" class="w-full px-2 py-0.5 text-[10px] border border-slate-300 rounded-md outline-none bg-white">
+                                    <option value="">-- Seleccione --</option>
+                                    <option value="WIN 11 PRO">WIN 11 PRO</option>
+                                    <option value="WIN 10 PRO">WIN 10 PRO</option>
+                                    <option value="MacOS">MacOS</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-semibold text-slate-500 mb-0.5">Antivirus</label>
+                                <select id="modal-antivirus" class="w-full px-2 py-0.5 text-[10px] border border-slate-300 rounded-md outline-none bg-white">
+                                    <option value="">-- Seleccione --</option>
+                                    <option value="SOPHOS">SOPHOS</option>
+                                    <option value="WIN DEFENDER">WIN DEFENDER</option>
+                                    <option value="SIN LICENCIA">SIN LICENCIA</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Comentarios</label>
+                            <input type="text" id="modal-comentarios" placeholder="Notas sobre el movimiento" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                        </div>
+
+                        <!-- Nuevos campos de accesorios y estado estético -->
+                        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-2.5 rounded-lg border border-slate-200/50">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-1.5">Control de Accesorios</label>
+                                <div class="flex flex-col gap-1.5">
+                                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" id="modal-cargador" class="w-3.5 h-3.5 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
+                                        <span class="text-[11px] font-medium text-slate-600">Cargador</span>
+                                    </label>
+                                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" id="modal-mochila" class="w-3.5 h-3.5 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
+                                        <span class="text-[11px] font-medium text-slate-600">Mochila</span>
+                                    </label>
+                                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" id="modal-mouse" class="w-3.5 h-3.5 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500">
+                                        <span class="text-[11px] font-medium text-slate-600">Mouse</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-1">Estado Estético</label>
+                                <input type="text" id="modal-estado-estetico" placeholder="Ej: Operativo / Rayas en tapa" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none bg-white focus:border-brand-600">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs py-2 rounded-xl transition active:scale-[0.98] mt-1 shadow-md shadow-indigo-600/10">
+                            <i class="fa-solid fa-save mr-1"></i>Procesar Movimiento
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-400 py-6 mt-12 border-t border-slate-800 text-center text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>&copy; 2026 Panel de Control de TI. AES Perú.</p>
+            <p>SSMS 21 & Microsoft SQL Server 2025 Backend</p>
+        </div>
+    </footer>
+
+    <!-- INTERACTIVIDAD CON JS -->
+    <script>
+        let allEquipos = [];
+        let allUsuarios = [];
+
+        function init() {
+            loadEquipos();
+            populateModalAreas();
+            
+            // Listeners para el buscador dinámico de colaboradores
+            const searchInput = document.getElementById("modal-usuario-search");
+            const suggestionsDiv = document.getElementById("modal-usuario-suggestions");
+            
+            if (searchInput) {
+                searchInput.addEventListener("input", () => {
+                    const text = searchInput.value.toLowerCase().trim();
+                    const hiddenInput = document.getElementById("modal-usuario-id-hidden");
+                    
+                    // Resetear el ID oculto si el usuario cambia el input manualmente
+                    hiddenInput.value = "";
+                    
+                    if (!text) {
+                        suggestionsDiv.classList.add("hidden");
+                        return;
+                    }
+                    
+                    // Filtrar usuarios excluyendo custodios del sistema para asignación manual
+                    const filtered = allUsuarios.filter(u => {
+                        const isCustodio = u.dni === "SOPORTE_TI_AES" || u.dni === "SOPORTE_EXTERNO";
+                        if (isCustodio) return false;
+                        return u.responsable.toLowerCase().includes(text) || u.dni.includes(text);
+                    });
+                    
+                    suggestionsDiv.innerHTML = "";
+                    if (filtered.length === 0) {
+                        suggestionsDiv.innerHTML = '<div class="p-3 text-[11px] text-slate-400 italic">No se encontraron resultados</div>';
+                    } else {
+                        filtered.forEach(u => {
+                            const item = document.createElement("div");
+                            item.className = "px-3 py-2 hover:bg-slate-100 cursor-pointer text-xs transition duration-100 border-b border-slate-50 last:border-0";
+                            item.innerHTML = `<span class="font-semibold text-brand-600">[${u.dni}]</span> ${u.responsable} <span class="text-[10px] text-slate-400">(${u.area})</span>`;
+                            item.addEventListener("mousedown", () => { // Usamos mousedown para que se ejecute antes del blur
+                                searchInput.value = u.responsable;
+                                hiddenInput.value = u.id_usuario;
+                                suggestionsDiv.classList.add("hidden");
+                            });
+                            suggestionsDiv.appendChild(item);
+                        });
+                    }
+                    suggestionsDiv.classList.remove("hidden");
+                });
+
+                searchInput.addEventListener("blur", () => {
+                    setTimeout(() => {
+                        suggestionsDiv.classList.add("hidden");
+                    }, 200);
+                });
+
+                searchInput.addEventListener("focus", () => {
+                    if (searchInput.value.trim() && !searchInput.disabled) {
+                        suggestionsDiv.classList.remove("hidden");
+                    }
+                });
+            }
+
+            document.getElementById("form-modal-movimiento").addEventListener("submit", submitModalMovimiento);
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", init);
+        } else {
+            init();
+        }
+
+        // --- TOAST NOTIFICATIONS ---
+        function showToast(title, message, type = "success") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            const bgColor = type === "success" ? "bg-emerald-50" : type === "error" ? "bg-rose-50" : "bg-blue-50";
+            const borderColors = type === "success" ? "border-emerald-200" : type === "error" ? "border-rose-200" : "border-blue-200";
+            const textColors = type === "success" ? "text-emerald-800" : type === "error" ? "text-rose-800" : "text-blue-800";
+            const iconColor = type === "success" ? "text-emerald-500" : type === "error" ? "text-rose-500" : "text-blue-500";
+            const icon = type === "success" ? "fa-circle-check" : type === "error" ? "fa-triangle-exclamation" : "fa-circle-info";
+
+            toast.className = `p-3 rounded-xl border ${borderColors} ${bgColor} ${textColors} shadow-lg max-w-sm flex gap-3 animate-fade-in transition-all duration-300`;
+            toast.innerHTML = `
+                <div class="${iconColor} text-sm"><i class="fa-solid ${icon}"></i></div>
+                <div>
+                    <h4 class="font-bold text-[11px]">${title}</h4>
+                    <p class="text-[10px] mt-0.5 opacity-90">${message}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-x-5");
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- CARGAR Y RENDERIZAR TABLA DE EQUIPOS ---
+        async function loadEquipos() {
+            const tbody = document.getElementById("tabla-equipos");
+            try {
+                const res = await fetch("/equipos");
+                if (res.ok) {
+                    const data = await res.json();
+                    // Regla de negocio: filtrar para excluir equipos que están dados de baja
+                    allEquipos = data.filter(e => e.estado !== "Baja");
+                    renderTable(allEquipos);
+                    updateStats(allEquipos);
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-rose-500">Error al consultar catálogo</td></tr>`;
+                }
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-rose-500">Error de conexión</td></tr>`;
+            }
+        }
+
+        function updateStats(equipos) {
+            document.getElementById("stat-stock").innerText = equipos.filter(e => e.estado === "En Stock").length;
+            document.getElementById("stat-entregados").innerText = equipos.filter(e => e.estado === "Entregado").length;
+            document.getElementById("stat-devueltos").innerText = equipos.filter(e => e.estado === "Devuelto").length;
+        }
+
+        function renderTable(equipos) {
+            const tbody = document.getElementById("tabla-equipos");
+            if (equipos.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">Sin equipos registrados en catálogo</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = "";
+            equipos.forEach(eq => {
+                let badgeClass = "";
+                if (eq.estado === "Entregado") badgeClass = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                else if (eq.estado === "En Stock") badgeClass = "bg-blue-50 text-blue-700 border-blue-200";
+                else if (eq.estado === "Devuelto") badgeClass = "bg-amber-50 text-amber-700 border-amber-200";
+                else if (eq.estado === "En Soporte Técnico") badgeClass = "bg-purple-50 text-purple-700 border-purple-200";
+                else if (eq.estado === "Inoperativo") badgeClass = "bg-rose-50 text-rose-700 border-rose-200";
+                else if (eq.estado === "Robada") badgeClass = "bg-slate-900 text-white border-slate-800";
+                else if (eq.estado === "Venta") badgeClass = "bg-indigo-50 text-indigo-700 border-indigo-200";
+
+                const responsable = eq.responsable_actual ? eq.responsable_actual : "N/A (Custodia)";
+                const ubicacion = eq.ubicacion ? eq.ubicacion : "Sin registrar";
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition duration-100">
+                        <td class="px-4 py-3 font-semibold text-slate-800">${eq.cod_interno}</td>
+                        <td class="px-4 py-3 font-mono text-[11px] text-slate-600">${eq.serie}</td>
+                        <td class="px-4 py-3">
+                            <div class="font-medium text-slate-700">${eq.equipo}</div>
+                            <div class="text-[10px] text-slate-400">${eq.marca} ${eq.modelo}</div>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600 font-medium">${responsable}</td>
+                        <td class="px-4 py-3 text-slate-500 font-medium">${ubicacion}</td>
+                        <td class="px-4 py-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeClass}">
+                                ${eq.estado}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-right flex justify-end gap-1.5">
+                            <button onclick="abrirModal(${eq.id})" class="text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-3 py-1.5 rounded-xl font-bold text-[11px] inline-flex items-center gap-1 transition active:scale-[0.97]">
+                                <i class="fa-solid fa-magnifying-glass"></i> Gestionar Activo
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- FILTRAR TABLA ---
+        function filterTable() {
+            const query = document.getElementById("search-input").value.toLowerCase().trim();
+            const estado = document.getElementById("filter-estado").value;
+
+            const filtrados = allEquipos.filter(eq => {
+                const matchQuery = 
+                    eq.cod_interno.toLowerCase().includes(query) ||
+                    eq.serie.toLowerCase().includes(query) ||
+                    eq.equipo.toLowerCase().includes(query) ||
+                    eq.marca.toLowerCase().includes(query) ||
+                    eq.modelo.toLowerCase().includes(query) ||
+                    (eq.responsable_actual && eq.responsable_actual.toLowerCase().includes(query)) ||
+                    (eq.ubicacion && eq.ubicacion.toLowerCase().includes(query));
+                
+                const matchEstado = estado === "" || eq.estado === estado;
+
+                return matchQuery && matchEstado;
+            });
+            renderTable(filtrados);
+        }
+
+        // --- MODAL HISTORIAL ---
+        async function abrirModal(equipoId) {
+            const modal = document.getElementById("modal-historial");
+            modal.classList.remove("hidden");
+            document.body.classList.add("overflow-hidden");
+
+            document.getElementById("modal-equipo-id").value = equipoId;
+
+            const timeline = document.getElementById("modal-timeline");
+            timeline.innerHTML = '<div class="text-center py-4 text-slate-400"><i class="fa-solid fa-spinner animate-spin"></i> Cargando...</div>';
+
+            // Limpiar dropdowns e inputs inmediatamente para evitar inconsistencia transaccional y visual en la carga
+            document.getElementById("modal-tipo-movimiento").innerHTML = '<option value="">Cargando opciones...</option>';
+            document.getElementById("modal-usuario-search").value = "";
+            document.getElementById("modal-usuario-search").placeholder = "Cargando colaborador...";
+            document.getElementById("modal-usuario-id-hidden").value = "";
+            document.getElementById("modal-ubicacion").innerHTML = '<option value="">Cargando...</option>';
+
+            try {
+                // Cargar usuarios y áreas en los selectores del modal
+                await populateModalUsuarios();
+                await populateModalAreas();
+
+                const res = await fetch(`/equipos/${equipoId}`);
+                if (res.ok) {
+                    const eq = await res.json();
+                    document.getElementById("modal-titulo").innerText = `Historial: ${eq.cod_interno}`;
+                    document.getElementById("modal-subtitulo").innerText = `${eq.marca} ${eq.modelo} | S/N: ${eq.serie} | Ubicación Actual: ${eq.ubicacion || 'No asignada'}`;
+
+                    // Cargar valores por defecto en el form del modal
+                    const selectUbicacion = document.getElementById("modal-ubicacion");
+                    const currentUbicacion = eq.ubicacion || "";
+                    if (currentUbicacion && !allAreas.some(a => a.nombre === currentUbicacion)) {
+                        selectUbicacion.innerHTML += `<option value="${currentUbicacion}">${currentUbicacion}</option>`;
+                    }
+                    selectUbicacion.value = currentUbicacion;
+
+                    updateModalTipoMovimientoOptions(eq.estado);
+                    
+                    const searchInput = document.getElementById("modal-usuario-search");
+                    searchInput.placeholder = "Escriba DNI o Nombre...";
+                    if (eq.usuario_id_actual) {
+                        document.getElementById("modal-usuario-id-hidden").value = eq.usuario_id_actual;
+                        searchInput.value = eq.responsable_actual || "";
+                    } else {
+                        document.getElementById("modal-usuario-id-hidden").value = "";
+                        searchInput.value = "";
+                    }
+                    document.getElementById("modal-comentarios").value = "";
+
+                    const movs = eq.movimientos;
+                    
+                    // Orden cronológico inverso (recientes arriba) y precarga del último movimiento
+                    if (movs && movs.length > 0) {
+                        movs.sort((a, b) => new Date(b.fecha) - new Date(a.fecha) || b.id_mov - a.id_mov);
+                        const ultimoMov = movs[0];
+                        
+                        document.getElementById("modal-licencia-o").value = ultimoMov.licencia_o || "";
+                        document.getElementById("modal-licencia-a").value = ultimoMov.licencia_a || "";
+                        document.getElementById("modal-antivirus").value = ultimoMov.antivirus || "";
+                        document.getElementById("modal-cargador").checked = ultimoMov.cargador || false;
+                        document.getElementById("modal-mochila").checked = ultimoMov.mochila || false;
+                        document.getElementById("modal-mouse").checked = ultimoMov.mouse || false;
+                        document.getElementById("modal-estado-estetico").value = ultimoMov.estado_estetico || "";
+                    } else {
+                        document.getElementById("modal-licencia-o").value = "";
+                        document.getElementById("modal-licencia-a").value = "";
+                        document.getElementById("modal-antivirus").value = "";
+                        document.getElementById("modal-cargador").checked = false;
+                        document.getElementById("modal-mochila").checked = false;
+                        document.getElementById("modal-mouse").checked = false;
+                        document.getElementById("modal-estado-estetico").value = "";
+                    }
+
+                    if (movs.length === 0) {
+                        timeline.innerHTML = '<p class="text-slate-400 italic py-2">Sin movimientos en historial.</p>';
+                        return;
+                    }
+
+                    timeline.innerHTML = "";
+                    
+                    movs.forEach(mov => {
+                        const dateStr = new Date(mov.fecha).toLocaleString("es-PE", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit"
+                        });
+
+                        let userTxt = "";
+                        if (mov.usuario_id) {
+                            const foundUsr = allUsuarios.find(u => u.id_usuario === mov.usuario_id);
+                            userTxt = foundUsr ? `Custodio/Receptor: <strong>${foundUsr.responsable}</strong> (${foundUsr.area})` : `Usuario ID: ${mov.usuario_id}`;
+                        } else {
+                            userTxt = "Sin responsable asignado";
+                        }
+
+                        let badgeColor = "bg-slate-100 text-slate-800 border-slate-300";
+                        if (mov.tipo_movimiento === "Entregado") badgeColor = "bg-emerald-100 text-emerald-800 border-emerald-300";
+                        else if (mov.tipo_movimiento === "En Stock") badgeColor = "bg-blue-100 text-blue-800 border-blue-300";
+                        else if (mov.tipo_movimiento === "Devuelto") badgeColor = "bg-amber-100 text-amber-800 border-amber-300";
+                        else if (mov.tipo_movimiento === "En Soporte Técnico") badgeColor = "bg-purple-100 text-purple-800 border-purple-300";
+
+                        // Accesorios
+                        let accs = [];
+                        if (mov.cargador) accs.push("Cargador");
+                        if (mov.mochila) accs.push("Mochila");
+                        if (mov.mouse) accs.push("Mouse");
+                        let accsTxt = accs.length > 0 
+                            ? `<span class="bg-indigo-50 border border-indigo-100 text-[9px] text-indigo-700 px-1.5 py-0.5 rounded font-semibold"><i class="fa-solid fa-paperclip mr-1"></i>Accesorios: ${accs.join(", ")}</span>`
+                            : `<span class="bg-slate-100 border border-slate-200 text-[9px] text-slate-400 px-1.5 py-0.5 rounded"><i class="fa-solid fa-paperclip mr-1"></i>Sin accesorios</span>`;
+
+                        let estEstetico = mov.estado_estetico 
+                            ? `<span class="bg-slate-50 border border-slate-200 text-[9px] text-slate-500 px-1.5 py-0.5 rounded"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Estético: ${mov.estado_estetico}</span>` 
+                            : '';
+
+                        let soft = "";
+                        if (mov.licencia_o || mov.licencia_a || mov.antivirus || accs.length > 0 || mov.estado_estetico) {
+                            soft = `
+                                <div class="flex flex-wrap gap-1 mt-1.5">
+                                    ${mov.licencia_o ? `<span class="bg-white border border-slate-200 text-[9px] text-slate-500 px-1.5 py-0.5 rounded">Office: ${mov.licencia_o}</span>` : ''}
+                                    ${mov.licencia_a ? `<span class="bg-white border border-slate-200 text-[9px] text-slate-500 px-1.5 py-0.5 rounded">SO: ${mov.licencia_a}</span>` : ''}
+                                    ${mov.antivirus ? `<span class="bg-white border border-slate-200 text-[9px] text-slate-500 px-1.5 py-0.5 rounded">Antivirus: ${mov.antivirus}</span>` : ''}
+                                    ${accsTxt}
+                                    ${estEstetico}
+                                </div>
+                            `;
+                        }
+
+                        timeline.innerHTML += `
+                            <div class="relative animate-fade-in">
+                                <span class="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-white border-2 border-brand-600 flex items-center justify-center">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-brand-600"></span>
+                                </span>
+                                <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl">
+                                    <div class="flex items-center justify-between gap-2 mb-1">
+                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold border ${badgeColor}">${mov.tipo_movimiento}</span>
+                                        <span class="text-[10px] text-slate-400"><i class="fa-regular fa-clock mr-1"></i>${dateStr}</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-700">${userTxt}</p>
+                                    <p class="text-[10px] text-slate-500 font-semibold mt-1"><i class="fa-solid fa-location-dot mr-1"></i>Ubicación: ${mov.ubicacion}</p>
+                                    ${mov.comentarios ? `<p class="text-[10px] text-slate-400 italic bg-white p-1.5 border border-slate-100 rounded mt-1">"${mov.comentarios}"</p>` : ''}
+                                    ${soft}
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                } else {
+                    timeline.innerHTML = '<p class="text-rose-500 py-2">Error al recuperar historial.</p>';
+                }
+            } catch (err) {
+                timeline.innerHTML = '<p class="text-rose-500 py-2">Error de conexión.</p>';
+            }
+        }
+
+        function cerrarModal() {
+            document.getElementById("modal-historial").classList.add("hidden");
+            document.body.classList.remove("overflow-hidden");
+        }
+
+        let allAreas = [];
+        async function populateModalAreas() {
+            try {
+                const res = await fetch("/areas");
+                if (res.ok) {
+                    allAreas = await res.json();
+                    const select = document.getElementById("modal-ubicacion");
+                    if (select) {
+                        const val = select.value;
+                        select.innerHTML = '<option value="">-- Seleccione Ubicación --</option>';
+                        allAreas.forEach(a => {
+                            select.innerHTML += `<option value="${a.nombre}">${a.nombre}</option>`;
+                        });
+                        select.value = val;
+                    }
+                }
+            } catch (err) {
+                console.error("Error al cargar áreas para el modal:", err);
+            }
+        }
+
+        async function populateModalUsuarios() {
+            try {
+                const res = await fetch("/usuarios");
+                if (res.ok) {
+                    allUsuarios = await res.json();
+                }
+            } catch (err) {
+                console.error("Error al cargar usuarios para el modal:", err);
+            }
+        }
+
+        function updateModalTipoMovimientoOptions(estadoActual) {
+            const select = document.getElementById("modal-tipo-movimiento");
+            if (!select) return;
+            select.innerHTML = "";
+            if (estadoActual === "Entregado") {
+                select.innerHTML = `
+                    <option value="Devuelto">Devuelto</option>
+                    <option value="En Soporte Técnico">En Soporte Técnico</option>
+                `;
+            } else if (estadoActual === "En Stock") {
+                select.innerHTML = `
+                    <option value="Entregado">Entregado</option>
+                    <option value="En Soporte Técnico">En Soporte Técnico</option>
+                `;
+            } else if (estadoActual === "Devuelto") {
+                select.innerHTML = `
+                    <option value="En Stock">En Stock</option>
+                    <option value="Entregado">Entregado</option>
+                `;
+            } else if (estadoActual === "En Soporte Técnico") {
+                select.innerHTML = `
+                    <option value="Devuelto">Devuelto</option>
+                `;
+            } else {
+                select.innerHTML = `
+                    <option value="Entregado">Entregado</option>
+                    <option value="En Stock">En Stock</option>
+                    <option value="Devuelto">Devuelto</option>
+                    <option value="En Soporte Técnico">En Soporte Técnico</option>
+                `;
+            }
+            handleModalTipoChange();
+        }
+
+        function handleModalTipoChange() {
+            const tipo = document.getElementById("modal-tipo-movimiento").value;
+            const searchInput = document.getElementById("modal-usuario-search");
+            const hiddenInput = document.getElementById("modal-usuario-id-hidden");
+            const selectUbicacion = document.getElementById("modal-ubicacion");
+            
+            if (tipo === "En Stock" || tipo === "Devuelto") {
+                const custodio = allUsuarios.find(u => u.dni === "SOPORTE_TI_AES");
+                if (custodio) {
+                    hiddenInput.value = custodio.id_usuario;
+                    searchInput.value = custodio.responsable;
+                }
+                searchInput.disabled = true;
+            } else if (tipo === "En Soporte Técnico") {
+                const proveedor = allUsuarios.find(u => u.dni === "SOPORTE_EXTERNO");
+                if (proveedor) {
+                    hiddenInput.value = proveedor.id_usuario;
+                    searchInput.value = proveedor.responsable;
+                }
+                searchInput.disabled = true;
+            } else {
+                searchInput.disabled = false;
+                const custodio = allUsuarios.find(u => u.dni === "SOPORTE_TI_AES");
+                const proveedor = allUsuarios.find(u => u.dni === "SOPORTE_EXTERNO");
+                if (hiddenInput.value == (custodio ? custodio.id_usuario : "") || hiddenInput.value == (proveedor ? proveedor.id_usuario : "")) {
+                    hiddenInput.value = "";
+                    searchInput.value = "";
+                }
+            }
+
+            // Lógica logística automatizada para Ubicación Física
+            if (tipo === "Devuelto" || tipo === "En Soporte Técnico" || tipo === "En Stock") {
+                selectUbicacion.value = "Almacén TI";
+                selectUbicacion.disabled = true;
+            } else {
+                selectUbicacion.disabled = false;
+                if (selectUbicacion.value === "Almacén TI") {
+                    selectUbicacion.value = "";
+                }
+            }
+        }
+
+        async function submitModalMovimiento(e) {
+            e.preventDefault();
+            const equipoId = document.getElementById("modal-equipo-id").value;
+            const tipoMov = document.getElementById("modal-tipo-movimiento").value;
+            const usuarioId = document.getElementById("modal-usuario-id-hidden").value;
+
+            if (tipoMov === "Entregado" && !usuarioId) {
+                showToast("Falta Responsable", "Debe buscar y seleccionar un colaborador para la entrega.", "error");
+                return;
+            }
+
+            const data = {
+                equipo_id: parseInt(equipoId),
+                usuario_id: usuarioId ? parseInt(usuarioId) : null,
+                licencia_o: document.getElementById("modal-licencia-o").value || null,
+                licencia_a: document.getElementById("modal-licencia-a").value || null,
+                antivirus: document.getElementById("modal-antivirus").value || null,
+                ubicacion: document.getElementById("modal-ubicacion").value,
+                tipo_movimiento: tipoMov,
+                comentarios: document.getElementById("modal-comentarios").value || null,
+                cargador: document.getElementById("modal-cargador").checked,
+                mochila: document.getElementById("modal-mochila").checked,
+                mouse: document.getElementById("modal-mouse").checked,
+                estado_estetico: document.getElementById("modal-estado-estetico").value || null
+            };
+
+            try {
+                const res = await fetch("/movimientos", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    showToast("Movimiento Registrado", "El historial y el estado de equipo se actualizaron correctamente.");
+                    document.getElementById("form-modal-movimiento").reset();
+                    document.getElementById("modal-usuario-select").disabled = false;
+                    
+                    // Recargar línea de tiempo y formulario con los nuevos valores del equipo
+                    await abrirModal(equipoId);
+                    
+                    // Recargar tabla principal de fondo sin cerrar
+                    await loadEquipos();
+                } else {
+                    const err = await res.json();
+                    showToast("Error", err.detail || "No se pudo registrar el movimiento", "error");
+                }
+            } catch (err) {
+                showToast("Error", "Error de conexión con el servidor", "error");
+            }
+        }
+
+        // Elementos removidos de control de catálogo (manejados ahora en registros.html)
+    </script>
+</body>
+</html>

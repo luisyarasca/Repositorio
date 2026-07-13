@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registros de TI - AES</title>
+    <!-- Tailwind CSS v3 via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Outfit -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Fade-in animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- HEADER -->
+    <header class="bg-gradient-to-r from-brand-900 to-slate-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-brand-600 p-2.5 rounded-xl shadow-lg shadow-brand-600/30">
+                    <i class="fa-solid fa-file-pen text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Registro de Datos de TI</h1>
+                    <p class="text-xs text-slate-300">AES Perú - Ingestión de Personal y Hardware</p>
+                </div>
+            </div>
+            
+            <a href="/" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-4 py-2 rounded-xl border border-white/20 transition flex items-center gap-1.5 active:scale-[0.98]">
+                <i class="fa-solid fa-chart-line"></i> Ir a Panel de Control
+            </a>
+        </div>
+    </header>
+
+    <!-- CONTENT BODY -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-6 animate-fade-in">
+        
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            
+            <!-- APARTADO 1: GESTIÓN DE PERSONAL Y ÁREAS (md:col-span-5) -->
+            <section class="md:col-span-5 flex flex-col gap-6">
+                <!-- REGISTRO DE COLABORADORES -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col gap-4">
+                    <div class="flex items-center gap-2.5 font-bold text-slate-800 text-sm pb-3 border-b border-slate-100">
+                        <i class="fa-solid fa-users text-brand-600"></i>
+                        <span>Apartado 1: Registro de Colaboradores</span>
+                    </div>
+                    
+                    <form id="form-usuario" class="flex flex-col gap-3">
+                        <div class="grid grid-cols-1 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">DNI *</label>
+                                <input type="text" name="dni" id="user-dni-input" required oninput="checkDniRealtime()" placeholder="Ej: 77889900" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-xl outline-none focus:border-brand-600">
+                                <span id="dni-validation-msg" class="block text-[9px] mt-1 font-semibold text-slate-400">Escriba un DNI para validar</span>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Área / Oficina *</label>
+                                <select name="area" id="user-area-select" required class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-xl outline-none bg-white focus:border-brand-600">
+                                    <option value="">-- Seleccione Área --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nombre Completo del Colaborador *</label>
+                            <input type="text" name="responsable" id="user-name-input" required placeholder="Ej: Ana Rodriguez Gomez" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-xl outline-none focus:border-brand-600">
+                        </div>
+                        <button type="submit" id="btn-submit-usuario" class="bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs py-2 rounded-xl transition active:scale-[0.98] mt-1 shadow-md shadow-brand-600/10">
+                            <i class="fa-solid fa-save mr-1"></i>Registrar Nuevo Colaborador
+                        </button>
+                    </form>
+                </div>
+
+                <!-- GESTIÓN DE ÁREAS -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col gap-4">
+                    <div class="flex items-center gap-2.5 font-bold text-slate-800 text-sm pb-3 border-b border-slate-100">
+                        <i class="fa-solid fa-sitemap text-brand-600"></i>
+                        <span>Mantenimiento de Áreas / Oficinas</span>
+                    </div>
+                    
+                    <form id="form-area" class="flex flex-col gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nombre de la Nueva Área *</label>
+                            <input type="text" name="nombre" required placeholder="Ej: Contabilidad" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-xl outline-none focus:border-brand-600">
+                        </div>
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white font-medium text-xs py-2 rounded-xl transition active:scale-[0.98] shadow-md shadow-brand-600/10">
+                            <i class="fa-solid fa-plus mr-1"></i>Registrar Área
+                        </button>
+                    </form>
+
+                    <div class="overflow-y-auto max-h-[150px] mt-2 border-t border-slate-100 pt-3">
+                        <div class="font-bold text-[11px] text-slate-400 mb-2">Áreas Activas</div>
+                        <ul id="lista-areas-ul" class="divide-y divide-slate-100 text-xs flex flex-col">
+                            <li class="py-1 text-center text-slate-400">Cargando áreas...</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- LISTADO DE COLABORADORES -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col gap-4">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5 font-bold text-slate-800 text-sm">
+                            <i class="fa-solid fa-address-book text-brand-600"></i>
+                            <span>Lista de Colaboradores</span>
+                        </div>
+                        <button onclick="loadUsuarios()" class="text-slate-500 hover:text-slate-700 text-xs transition" title="Actualizar Lista">
+                            <i class="fa-solid fa-rotate"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-y-auto max-h-[220px]">
+                        <ul id="lista-usuarios-ul" class="divide-y divide-slate-100 text-xs flex flex-col">
+                            <li class="py-2 text-center text-slate-400">Cargando colaboradores...</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- APARTADO 2: ALTA DE HARDWARE NUEVO (md:col-span-7) -->
+            <section class="md:col-span-7">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col gap-4">
+                    <div class="flex items-center gap-2.5 font-bold text-slate-800 text-sm pb-3 border-b border-slate-100">
+                        <i class="fa-solid fa-plus-minus text-brand-600"></i>
+                        <span>Apartado 2: Alta de Hardware (Catálogo)</span>
+                    </div>
+                    
+                    <form id="form-equipo" class="flex flex-col gap-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Código Interno *</label>
+                                <input type="text" name="cod_interno" required placeholder="COD-2026-001" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Número de Serie *</label>
+                                <input type="text" name="serie" required placeholder="SN-2026-001" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Empresa Compra *</label>
+                                <input type="text" name="empresa_compra" required placeholder="AES PERU S.A." class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="col-span-2">
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Dispositivo *</label>
+                                <select name="equipo" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none bg-white focus:border-brand-600">
+                                    <option value="Laptop Desarrollo">Laptop Desarrollo</option>
+                                    <option value="Laptop Oficina">Laptop Oficina</option>
+                                    <option value="Desktop Oficina">Desktop Oficina</option>
+                                    <option value="Servidor Rack">Servidor Rack</option>
+                                    <option value="Monitor">Monitor</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Marca *</label>
+                                <input type="text" name="marca" required placeholder="HP" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Modelo *</label>
+                                <input type="text" name="modelo" required placeholder="EliteBook G8" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Línea *</label>
+                                <input type="text" name="linea" required placeholder="Corporativa" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Procesador *</label>
+                                <input type="text" name="det_procesador" required placeholder="i7 11th" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">RAM *</label>
+                                <input type="text" name="ram" required placeholder="16GB" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Disco *</label>
+                                <input type="text" name="disco" required placeholder="512 SSD" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Serie Cargador *</label>
+                                <input type="text" name="serie_cargador" required placeholder="CHG-HP-01" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Fecha Compra</label>
+                                <input type="date" name="fecha_compra" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Tipo *</label>
+                                <input type="text" name="tipo" required placeholder="Laptop" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Ubicación Inicial *</label>
+                                <input type="text" name="ubicacion" required value="Almacén" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs py-2 rounded-xl transition active:scale-[0.98] mt-2 shadow-md shadow-indigo-600/10">
+                            <i class="fa-solid fa-box mr-1"></i>Registrar Hardware Puro
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <!-- NUEVA TABLA DE CATÁLOGO TÉCNICO -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 flex-wrap gap-2">
+                <div class="flex items-center gap-2.5 font-bold text-slate-800 text-sm">
+                    <i class="fa-solid fa-boxes-stacked text-brand-600"></i>
+                    <span>Catálogo Técnico de Hardware Registrado</span>
+                </div>
+                <button onclick="loadEquipos()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2 rounded-xl text-xs transition" title="Actualizar Catálogo">
+                    <i class="fa-solid fa-rotate"></i>
+                </button>
+            </div>
+
+            <div class="overflow-x-auto min-h-[250px]">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 uppercase text-[9px] font-bold tracking-wider border-b border-slate-200">
+                            <th class="px-4 py-3">Cod Interno</th>
+                            <th class="px-4 py-3">Serie</th>
+                            <th class="px-4 py-3">Dispositivo / Marca / Modelo</th>
+                            <th class="px-4 py-3">Especificaciones Técnicas</th>
+                            <th class="px-4 py-3">Línea / Cargador / Compra</th>
+                            <th class="px-4 py-3 text-center">Estado Operativo</th>
+                            <th class="px-4 py-3 text-center">Estado Físico</th>
+                            <th class="px-4 py-3 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-catalogo-equipos" class="divide-y divide-slate-100 text-xs">
+                        <tr>
+                            <td colspan="8" class="text-center py-8 text-slate-400">
+                                <i class="fa-solid fa-spinner animate-spin mr-1"></i> Cargando catálogo técnico...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL DE EDICIÓN DE COLABORADOR -->
+    <div id="modal-editar-usuario" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div onclick="cerrarModalUsuario()" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div class="bg-white rounded-3xl w-full max-w-sm overflow-y-auto relative z-10 flex flex-col shadow-2xl border border-slate-200 animate-fade-in mx-4 p-6">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen text-indigo-600"></i> Editar Colaborador
+                </h3>
+                <button onclick="cerrarModalUsuario()" class="text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 p-1.5 rounded-full transition">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+            
+            <form id="form-editar-usuario" class="flex flex-col gap-3 text-xs">
+                <input type="hidden" id="edit-user-id">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nombre Completo del Colaborador *</label>
+                    <input type="text" id="edit-user-name" required class="w-full px-3 py-1.5 border border-slate-300 rounded-xl outline-none focus:border-brand-600">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Área / Oficina *</label>
+                    <select id="edit-user-area" required class="w-full px-3 py-1.5 border border-slate-300 rounded-xl outline-none bg-white focus:border-brand-600">
+                        <option value="">-- Seleccione Área --</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs py-2 rounded-xl transition active:scale-[0.98] mt-2 shadow-md shadow-indigo-600/10">
+                    <i class="fa-solid fa-save mr-1"></i>Guardar Cambios
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE EDICIÓN DE HARDWARE -->
+    <div id="modal-editar-equipo" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div onclick="cerrarModalEdicion()" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div class="bg-white rounded-3xl w-full max-w-lg overflow-y-auto relative z-10 flex flex-col shadow-2xl border border-slate-200 animate-fade-in mx-4 p-6">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-indigo-600"></i> Editar Especificaciones Técnicas
+                </h3>
+                <button onclick="cerrarModalEdicion()" class="text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 p-1.5 rounded-full transition">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+            
+            <form id="form-editar-equipo" class="flex flex-col gap-3 text-xs">
+                <input type="hidden" id="edit-equipo-id">
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Empresa Compra *</label>
+                        <input type="text" id="edit-empresa-compra" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Línea *</label>
+                        <input type="text" id="edit-linea" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Dispositivo *</label>
+                        <select id="edit-equipo" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none bg-white focus:border-brand-600">
+                            <option value="Laptop Desarrollo">Laptop Desarrollo</option>
+                            <option value="Laptop Oficina">Laptop Oficina</option>
+                            <option value="Desktop Oficina">Desktop Oficina</option>
+                            <option value="Servidor Rack">Servidor Rack</option>
+                            <option value="Monitor">Monitor</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Marca *</label>
+                        <input type="text" id="edit-marca" required class="w-full px-2 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Modelo *</label>
+                        <input type="text" id="edit-modelo" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Tipo *</label>
+                        <input type="text" id="edit-tipo" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Procesador *</label>
+                        <input type="text" id="edit-procesador" required class="w-full px-2 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">RAM *</label>
+                        <input type="text" id="edit-ram" required class="w-full px-2 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Disco *</label>
+                        <input type="text" id="edit-disco" required class="w-full px-2 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Serie Cargador *</label>
+                        <input type="text" id="edit-serie-cargador" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Fecha Compra</label>
+                        <input type="date" id="edit-fecha-compra" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-brand-600">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Estado Físico *</label>
+                    <select id="edit-estado-fisico" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg outline-none bg-white focus:border-brand-600">
+                        <option value="Operativo">Operativo</option>
+                        <option value="Inoperativo">Inoperativo</option>
+                        <option value="Robada">Robada</option>
+                        <option value="Venta">Venta</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs py-2 rounded-xl transition active:scale-[0.98] mt-2 shadow-md shadow-indigo-600/10">
+                    <i class="fa-solid fa-save mr-1"></i>Guardar Cambios Técnicos
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-400 py-6 mt-12 border-t border-slate-800 text-center text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>&copy; 2026 Registros de TI. AES Perú.</p>
+            <p>SSMS 21 & Microsoft SQL Server 2025 Backend</p>
+        </div>
+    </footer>
+
+    <script>
+        let timerDni = null;
+        let allUsuarios = [];
+        let allEquipos = [];
+        let allAreas = [];
+
+        function init() {
+            document.getElementById("form-usuario").addEventListener("submit", submitUsuario);
+            document.getElementById("form-equipo").addEventListener("submit", submitEquipo);
+            document.getElementById("form-area").addEventListener("submit", submitAreaForm);
+            document.getElementById("form-editar-equipo").addEventListener("submit", submitEditarEquipo);
+            document.getElementById("form-editar-usuario").addEventListener("submit", submitEditarUsuario);
+            loadAreas();
+            loadUsuarios();
+            loadEquipos();
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", init);
+        } else {
+            init();
+        }
+
+        // --- TOAST NOTIFICATIONS ---
+        function showToast(title, message, type = "success") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            const bgColor = type === "success" ? "bg-emerald-50" : type === "error" ? "bg-rose-50" : "bg-blue-50";
+            const borderColors = type === "success" ? "border-emerald-200" : type === "error" ? "border-rose-200" : "border-blue-200";
+            const textColors = type === "success" ? "text-emerald-800" : type === "error" ? "text-rose-800" : "text-blue-800";
+            const iconColor = type === "success" ? "text-emerald-500" : type === "error" ? "text-rose-500" : "text-blue-500";
+            const icon = type === "success" ? "fa-circle-check" : type === "error" ? "fa-triangle-exclamation" : "fa-circle-info";
+
+            toast.className = `p-3 rounded-xl border ${borderColors} ${bgColor} ${textColors} shadow-lg max-w-sm flex gap-3 animate-fade-in transition-all duration-300`;
+            toast.innerHTML = `
+                <div class="${iconColor} text-sm"><i class="fa-solid ${icon}"></i></div>
+                <div>
+                    <h4 class="font-bold text-[11px]">${title}</h4>
+                    <p class="text-[10px] mt-0.5 opacity-90">${message}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-x-5");
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- APARTADO 1: VALIDAR DNI EN TIEMPO REAL ---
+        function checkDniRealtime() {
+            clearTimeout(timerDni);
+            const dni = document.getElementById("user-dni-input").value.trim();
+            const msgEl = document.getElementById("dni-validation-msg");
+            const btnSubmit = document.getElementById("btn-submit-usuario");
+
+            if (!dni) {
+                msgEl.className = "block text-[9px] mt-1 font-semibold text-slate-400";
+                msgEl.innerText = "Escriba un DNI para validar";
+                return;
+            }
+
+            timerDni = setTimeout(async () => {
+                try {
+                    const res = await fetch(`/usuarios/dni/${dni}`);
+                    if (res.ok) {
+                        const user = await res.json();
+                        msgEl.className = "block text-[9px] mt-1 font-semibold text-emerald-600";
+                        msgEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> DNI Registrado: <strong>${user.responsable}</strong> (${user.area})`;
+                        // Auto-completar datos
+                        document.getElementById("user-name-input").value = user.responsable;
+                        document.getElementById("user-area-select").value = user.area;
+                        btnSubmit.innerHTML = `<i class="fa-solid fa-user-pen mr-1"></i> Actualizar Colaborador`;
+                    } else {
+                        msgEl.className = "block text-[9px] mt-1 font-semibold text-blue-600";
+                        msgEl.innerHTML = `<i class="fa-solid fa-circle-info"></i> Nuevo DNI (Listo para registrar)`;
+                        document.getElementById("user-name-input").value = "";
+                        document.getElementById("user-area-select").value = "";
+                        btnSubmit.innerHTML = `<i class="fa-solid fa-user-plus mr-1"></i> Registrar Nuevo Colaborador`;
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+            }, 400);
+        }
+
+        // --- MANTENIMIENTO DE ÁREAS ---
+        async function loadAreas() {
+            try {
+                const res = await fetch("/areas");
+                if (res.ok) {
+                    allAreas = await res.json();
+                    
+                    const ul = document.getElementById("lista-areas-ul");
+                    ul.innerHTML = "";
+                    if (allAreas.length === 0) {
+                        ul.innerHTML = '<li class="py-1 text-center text-slate-400">Sin áreas registradas.</li>';
+                    } else {
+                        allAreas.forEach(a => {
+                            const isFijo = a.nombre === "Almacén TI";
+                            const deleteBtn = isFijo 
+                                ? `<span class="text-slate-300 text-[10px] italic">Requerido</span>`
+                                : `<button onclick="eliminarArea(${a.id})" class="text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-1.5 py-0.5 rounded transition duration-150" title="Eliminar Área"><i class="fa-solid fa-trash-can"></i></button>`;
+                            
+                            ul.innerHTML += `
+                                <li class="py-1.5 flex items-center justify-between gap-2 animate-fade-in">
+                                    <span class="font-medium text-slate-700">${a.nombre}</span>
+                                    ${deleteBtn}
+                                </li>
+                            `;
+                        });
+                    }
+
+                    // Populate selects de áreas
+                    const selects = ["user-area-select", "edit-user-area"];
+                    selects.forEach(id => {
+                        const select = document.getElementById(id);
+                        if (select) {
+                            const val = select.value;
+                            select.innerHTML = '<option value="">-- Seleccione Área --</option>';
+                            allAreas.forEach(a => {
+                                select.innerHTML += `<option value="${a.nombre}">${a.nombre}</option>`;
+                            });
+                            select.value = val;
+                        }
+                    });
+                }
+            } catch (err) {
+                console.error("Error al cargar áreas:", err);
+            }
+        }
+
+        async function submitAreaForm(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = { nombre: form.nombre.value };
+
+            try {
+                const res = await fetch("/areas", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) {
+                    showToast("Área Registrada", "El área se creó exitosamente.");
+                    form.reset();
+                    await loadAreas();
+                } else {
+                    const err = await res.json();
+                    showToast("Error", err.detail || "No se pudo registrar el área", "error");
+                }
+            } catch (err) {
+                showToast("Error", "No se pudo conectar con el servidor", "error");
+            }
+        }
+
+        async function eliminarArea(id) {
+            if (!confirm("¿Seguro que deseas eliminar esta área del sistema?")) return;
+            try {
+                const res = await fetch(`/areas/${id}`, { method: "DELETE" });
+                if (res.ok) {
+                    showToast("Área Eliminada", "El área fue removida con éxito.");
+                    await loadAreas();
+                    await loadUsuarios(); // Recargar usuarios por si cambian dependencias
+                } else {
+                    const err = await res.json();
+                    showToast("Error", err.detail || "No se pudo eliminar el área", "error");
+                }
+            } catch (err) {
+                showToast("Error", "Error de conexión con el servidor", "error");
+            }
+        }
+
+        // --- CARGAR COLABORADORES ---
+        async function loadUsuarios() {
+            const ul = document.getElementById("lista-usuarios-ul");
+            try {
+                const res = await fetch("/usuarios");
+                if (res.ok) {
+                    allUsuarios = await res.json();
+                    ul.innerHTML = "";
+                    if (allUsuarios.length === 0) {
+                        ul.innerHTML = '<li class="py-2 text-center text-slate-400">No hay colaboradores registrados.</li>';
+                        return;
+                    }
+                    allUsuarios.forEach(u => {
+                        const isCustodio = u.dni === "SOPORTE_TI_AES" || u.dni === "SOPORTE_EXTERNO";
+                        const actionsHtml = isCustodio 
+                            ? `<span class="text-slate-300 text-[10px] italic">Custodio</span>` 
+                            : `<div class="flex items-center gap-1">
+                                   <button onclick="abrirModalUsuario(${u.id_usuario})" class="text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-1 rounded-lg font-semibold text-[10px] transition duration-150" title="Editar Colaborador">
+                                       <i class="fa-solid fa-pen"></i>
+                                   </button>
+                                   <button onclick="eliminarUsuario(${u.id_usuario})" class="text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-1 rounded-lg font-semibold text-[10px] transition duration-150" title="Eliminar Colaborador">
+                                       <i class="fa-solid fa-trash-can"></i>
+                                   </button>
+                               </div>`;
+
+                        ul.innerHTML += `
+                            <li class="py-2.5 flex items-center justify-between gap-3 animate-fade-in">
+                                <div>
+                                    <div class="font-semibold text-slate-700">${u.responsable}</div>
+                                    <div class="text-[10px] text-slate-400">DNI: ${u.dni} | Área: ${u.area}</div>
+                                </div>
+                                <div>
+                                    ${actionsHtml}
+                                </div>
+                            </li>
+                        `;
+                    });
+                } else {
+                    ul.innerHTML = '<li class="py-2 text-center text-rose-500">Error al cargar colaboradores.</li>';
+                }
+            } catch (err) {
+                ul.innerHTML = '<li class="py-2 text-center text-rose-500">Error de conexión.</li>';
+            }
+        }
+
+        // --- ABRIR MODAL DE EDICIÓN DE COLABORADOR ---
+        function abrirModalUsuario(id) {
+            const u = allUsuarios.find(usr => usr.id_usuario === id);
+            if (!u) return;
+            document.getElementById("edit-user-id").value = u.id_usuario;
+            document.getElementById("edit-user-name").value = u.responsable;
+            document.getElementById("edit-user-area").value = u.area;
+            
+            document.getElementById("modal-editar-usuario").classList.remove("hidden");
+            document.body.classList.add("overflow-hidden");
+        }
+
+        function cerrarModalUsuario() {
+            document.getElementById("modal-editar-usuario").classList.add("hidden");
+            document.body.classList.remove("overflow-hidden");
+        }
+
+        // --- SUBMIT REGISTRAR COLABORADOR ---
+        async function submitUsuario(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = {
+                dni: form.dni.value,
+                responsable: form.responsable.value,
+                area: form.area.value
+            };
+
+            try {
+                const res = await fetch("/usuarios", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    showToast("Éxito", "Colaborador guardado correctamente.");
+                    form.reset();
+                    document.getElementById("dni-validation-msg").innerText = "Escriba un DNI para validar";
+                    document.getElementById("dni-validation-msg").className = "block text-[9px] mt-1 font-semibold text-slate-400";
+                    await loadUsuarios();
+                } else {
+                    const err = await res.json();
+                    showToast("Error", err.detail || "No se pudo registrar al usuario", "error");
+                }
+            } catch (err) {
+                showToast("Error", "Error de conexión con el servidor", "error");
+            }
+        }
+
+        // --- SUBMIT EDITAR COLABORADOR ---
+        async function submitEditarUsuario(e) {
+            e.preventDefault();
+            const id = document.getElementById("edit-user-id").value;
+            const data = {
+                responsable: document.getElementById("edit-user-name").value,
+                area: document.getElementById("edit-user-area").value
+            };
+
+            try {
+                const res = await fetch(`/usuarios/${id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    showToast("Éxito", "Colaborador actualizado correctamente.");
+                    cerrarModalUsuario();
+                    await loadUsuarios();
+                } else {
+                    const err = await res.json();
+                    showToast("Error", err.detail || "No se pudo actualizar el colaborador", "error");
+                }
+            } catch (err) {
+                showToast("Error", "Error de conexión con el servidor", "error");
+            }
+        }
+
+        // --- ELIMINAR COLABORADOR ---
+        async function eliminarUsuario(id) {
+            if (!confirm("¿Seguro que deseas eliminar este colaborador?")) return;
+            try {
+                const res = await fetch(`/usuarios/${id}`, { method: "DELETE" });
+                if (res.ok) {
+                    showToast("Colaborador Eliminado", "El colaborador fue removido exitosamente.");
+                    await loadUsuarios();
+                } else {
+                    const err = await res.json();
+                    alert(err.detail || "No se pudo eliminar al colaborador.");
+                }
+            } catch (err) {
+                alert("Error de conexión al intentar eliminar al colaborador.");
+            }
+        }
+
+        // --- CARGAR EQUIPOS DE CATÁLOGO ---
+        async function loadEquipos() {
+            const tbody = document.getElementById("tabla-catalogo-equipos");
+            try {
+                const res = await fetch("/equipos");
+                if (res.ok) {
+                    allEquipos = await res.json();
+                    tbody.innerHTML = "";
+                    if (allEquipos.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400">No hay hardware registrado.</td></tr>';
+                        return;
+                    }
+                    allEquipos.forEach(eq => {
+                        try {
+                            let badgeClass = "bg-slate-50 text-slate-700 border-slate-200";
+                            const estado = eq.estado || "Desconocido";
+                            if (estado === "Entregado") badgeClass = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                            else if (estado === "En Stock") badgeClass = "bg-blue-50 text-blue-700 border-blue-200";
+                            else if (estado === "Devuelto") badgeClass = "bg-amber-50 text-amber-700 border-amber-200";
+                            else if (estado === "En Soporte Técnico") badgeClass = "bg-purple-50 text-purple-700 border-purple-200";
+                            else if (estado === "Baja") badgeClass = "bg-rose-50 text-rose-700 border-rose-200";
+
+                            let badgeFisicoClass = "bg-slate-50 text-slate-700 border-slate-200";
+                            const estadoFisico = eq.estado_fisico || "Operativo";
+                            if (estadoFisico === "Operativo") badgeFisicoClass = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                            else if (estadoFisico === "Inoperativo") badgeFisicoClass = "bg-rose-50 text-rose-700 border-rose-200";
+                            else if (estadoFisico === "Robada") badgeFisicoClass = "bg-slate-900 text-white border-slate-800";
+                            else if (estadoFisico === "Venta") badgeFisicoClass = "bg-indigo-50 text-indigo-700 border-indigo-200";
+
+                            const codInterno = eq.cod_interno || "N/A";
+                            const serie = eq.serie || "N/A";
+                            const equipoName = eq.equipo || "N/A";
+                            const marca = eq.marca || "";
+                            const modelo = eq.modelo || "";
+                            const detProcesador = eq.det_procesador || "N/A";
+                            const ram = eq.ram || "N/A";
+                            const disco = eq.disco || "N/A";
+                            const linea = eq.linea || "N/A";
+                            const serieCargador = eq.serie_cargador || "N/A";
+                            const empresaCompra = eq.empresa_compra || "N/A";
+                            const fechaStr = eq.fecha_compra ? eq.fecha_compra : "Sin registrar";
+
+                            tbody.innerHTML += `
+                                <tr class="hover:bg-slate-50 transition duration-100">
+                                    <td class="px-4 py-3 font-semibold text-slate-800">${codInterno}</td>
+                                    <td class="px-4 py-3 font-mono text-[11px] text-slate-600">${serie}</td>
+                                    <td class="px-4 py-3">
+                                        <div class="font-medium text-slate-700">${equipoName}</div>
+                                        <div class="text-[10px] text-slate-400">${marca} ${modelo}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-slate-600">
+                                        <div class="font-semibold text-slate-700">${detProcesador}</div>
+                                        <div class="text-[10px] text-slate-400">RAM: ${ram} | Disco: ${disco}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-slate-500">
+                                        <div class="font-semibold text-slate-700">${empresaCompra}</div>
+                                        <div class="text-[10px] text-slate-400">Cargador: ${serieCargador} | Compra: ${fechaStr}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-center">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeClass}">
+                                            ${estado}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-3 text-center">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeFisicoClass}">
+                                            ${estadoFisico}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-3 text-right flex justify-end gap-1.5">
+                                        <button onclick="abrirModalEdicion(${eq.id})" class="text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-1 rounded-lg font-semibold text-[10px] transition active:scale-[0.97]">
+                                            <i class="fa-solid fa-pen"></i> Editar
+                                        </button>
+                                        <button onclick="eliminarEquipo(${eq.id})" class="text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-1 rounded-lg font-semibold text-[10px] transition active:scale-[0.97]" title="Eliminar del Catálogo">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            `;
+                        } catch (err) {
+                            console.error("Error al renderizar equipo:", err, eq);
+                            tbody.innerHTML += `
+                                <tr class="bg-rose-50/50">
+                                    <td colspan="8" class="px-4 py-3 text-rose-500 italic text-center">
+                                        Error al renderizar equipo ID: ${eq.id || 'Desconocido'} (Datos corruptos o incompletos)
+                                    </td>
+                                </tr>
+                            `;
+                        }
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-rose-500">Error al cargar el catálogo.</td></tr>';
+                }
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-rose-500">Error de conexión con el servidor.</td></tr>';
+            }
+        }
+
+        // --- APARTADO 2: SUBMIT ALTA DE HARDWARE ---
+        async function submitEquipo(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = {
+                cod_interno: form.cod_interno.value,
+                empresa_compra: form.empresa_compra.value,
+                equipo: form.equipo.value,
+                linea: form.linea.value,
+                marca: form.marca.value,
+                modelo: form.modelo.value,
+                serie: form.serie.value,
+                det_procesador: form.det_procesador.value,
+                ram: form.ram.value,
+                disco: form.disco.value,
+                serie_cargador: form.serie_cargador.value,
+                fecha_compra: form.fecha_compra.value || null,
+                tipo: form.tipo.value,
+                ubicacion: form.ubicacion.value
+            };
+
+            try {
+                const res = await fetch("/equipos", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    showToast("Hardware Registrado", "Equipo insertado limpiamente en el catálogo técnico.");
+                    form.reset();
+                    form.ubicacion.value = "Almacén";
+                    await loadEquipos();
+                } else {
+                    const err = await res.json();
+                    let msg = err.detail;
+                    if (Array.isArray(err.detail)) msg = err.detail.map(d => d.msg).join(", ");
+                    showToast("Error", msg || "Verifique los datos del hardware", "error");
+                }
+            } catch (err) {
+                showToast("Error", "No se pudo conectar con el servidor", "error");
+            }
+        }
+
+        // --- EDITAR EQUIPO MODAL LOGIC ---
+        function abrirModalEdicion(id) {
+            const eq = allEquipos.find(e => e.id === id);
+            if (!eq) return;
+
+            document.getElementById("edit-equipo-id").value = eq.id;
+            document.getElementById("edit-empresa-compra").value = eq.empresa_compra;
+            document.getElementById("edit-linea").value = eq.linea;
+            document.getElementById("edit-equipo").value = eq.equipo;
+            document.getElementById("edit-marca").value = eq.marca;
+            document.getElementById("edit-modelo").value = eq.modelo;
+            document.getElementById("edit-tipo").value = eq.tipo;
+            document.getElementById("edit-procesador").value = eq.det_procesador;
+            document.getElementById("edit-ram").value = eq.ram;
+            document.getElementById("edit-disco").value = eq.disco;
+            document.getElementById("edit-serie-cargador").value = eq.serie_cargador;
+            document.getElementById("edit-fecha-compra").value = eq.fecha_compra || "";
+            document.getElementById("edit-estado-fisico").value = eq.estado_fisico || "Operativo";
+
+            document.getElementById("modal-editar-equipo").classList.remove("hidden");
+            document.body.classList.add("overflow-hidden");
+        }
+
+        function cerrarModalEdicion() {
+            document.getElementById("modal-editar-equipo").classList.add("hidden");
+            document.body.classList.remove("overflow-hidden");
+        }
+
+        async function submitEditarEquipo(e) {
+            e.preventDefault();
+            const id = document.getElementById("edit-equipo-id").value;
+            const data = {
+                empresa_compra: document.getElementById("edit-empresa-compra").value,
+                linea: document.getElementById("edit-linea").value,
+                equipo: document.getElementById("edit-equipo").value,
+                marca: document.getElementById("edit-marca").value,
+                modelo: document.getElementById("edit-modelo").value,
+                tipo: document.getElementById("edit-tipo").value,
+                det_procesador: document.getElementById("edit-procesador").value,
+                ram: document.getElementById("edit-ram").value,
+                disco: document.getElementById("edit-disco").value,
+                serie_cargador: document.getElementById("edit-serie-cargador").value,
+                fecha_compra: document.getElementById("edit-fecha-compra").value || null,
+                estado_fisico: document.getElementById("edit-estado-fisico").value
+            };
+
+            try {
+                const res = await fetch(`/equipos/${id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    showToast("Hardware Actualizado", "Las especificaciones técnicas se guardaron correctamente.");
+                    cerrarModalEdicion();
+                    await loadEquipos();
+                } else {
+                    const err = await res.json();
+                    showToast("Error", err.detail || "No se pudo actualizar el equipo", "error");
+                }
+            } catch (err) {
+                showToast("Error", "Error de conexión con el servidor", "error");
+            }
+        }
+    </script>
+</body>
+</html>
